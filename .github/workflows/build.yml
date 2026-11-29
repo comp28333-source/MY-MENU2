@@ -25,11 +25,26 @@ jobs:
 
       - name: Install Cordova globally
         run: npm install -g cordova
+        
+        - name: Restore persistent debug keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > ~/.android/debug.keystore
+          fi
 
       - name: Create Cordova project and build APK
         run: |
           cordova create my-app my.menu.app myMenu
           cd my-app
+          cordova create my-app my.menu.app myMenu
+          cd my-app
+          RUN_NUM=${{ github.run_number }}
+          VERSION_CODE=$((10000 + RUN_NUM))
+          sed -i "s/version=\"1.0.0\"/version=\"1.0.${RUN_NUM}\" android-versionCode=\"${VERSION_CODE}\"/" config.xml
+          cordova platform add android
           cordova platform add android
           cp ../index.html www/index.html
 
