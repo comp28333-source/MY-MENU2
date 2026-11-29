@@ -1277,11 +1277,13 @@
         <div class="setting-group">
           <div class="code-actions-row">
             <label class="setting-label" for="editor-item-code" style="margin:0;">КОД БЛОКА (HTML / CSS / JS)</label>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="neu-btn btn-secondary" id="btn-import-html" style="padding:7px 11px; font-size:12px;">📁 Импорт HTML</button>
               <button type="button" class="neu-btn btn-secondary" id="btn-paste-clipboard" style="padding:7px 11px; font-size:12px;">📋 Вставить из буфера</button>
               <button type="button" class="neu-btn btn-secondary" id="btn-clear-code" style="padding:7px 11px; font-size:12px;">Очистить</button>
             </div>
           </div>
+          <input type="file" id="file-html-input" accept=".html,.htm,text/html" style="display:none" />
           <textarea id="editor-item-code" class="neu-inset code-textarea" spellcheck="false" placeholder="Вставьте сюда готовый HTML-файл или фрагмент кода (HTML + <style> + <script>)..."></textarea>
         </div>
 
@@ -2541,6 +2543,31 @@ ${code}
           $('editor-item-code').value = '';
           $('editor-item-code').focus();
         });
+        
+        $('btn-import-html').addEventListener('click', () => $('file-html-input').click());
+        $('file-html-input').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const html = reader.result || '';
+            $('editor-item-code').value = html;
+
+            /* Если название пункта ещё не заполнено — берём из <title> или имени файла */
+            const titleInput = $('editor-item-title');
+            if (!titleInput.value.trim()) {
+              const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+              const extractedTitle = match ? match[1].trim() : file.name.replace(/\.(html?|txt)$/i, '');
+              if (extractedTitle) titleInput.value = extractedTitle;
+            }
+
+            showToast('HTML-файл загружен');
+          };
+          reader.onerror = () => showToast('Не удалось прочитать файл');
+          reader.readAsText(file, 'UTF-8');
+          e.target.value = '';
+        });
+        
 
         $('btn-paste-clipboard').addEventListener('click', async () => {
           const area = $('editor-item-code');
