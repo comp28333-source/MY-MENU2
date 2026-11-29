@@ -135,6 +135,14 @@
       padding: 2px 4px;
     }
 
+    .menu-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
     .menu-title {
       margin: 0;
       font-size: calc(var(--font-size) * 1.05);
@@ -145,6 +153,37 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .menu-title-edit-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 5px;
+      font-size: 14px;
+      line-height: 1;
+      opacity: 0.55;
+      flex-shrink: 0;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .menu-title-edit-btn:hover {
+      opacity: 1;
+      color: var(--accent);
+    }
+
+    .menu-title-input {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 10px;
+      font-family: var(--font-family);
+      font-size: calc(var(--font-size) * 0.95);
+      font-weight: 700;
+      letter-spacing: calc(var(--letter-spacing) + 0.5px);
+      text-transform: var(--text-transform);
+      outline: none;
     }
 
     .menu-actions {
@@ -1030,7 +1069,11 @@
   <!-- Главное меню -->
   <main class="menu-shell neu-raised" id="menu-shell">
     <header class="menu-header">
-      <h1 class="menu-title" id="menu-title-display">МЕНЮ</h1>
+      <div class="menu-title-wrap">
+        <h1 class="menu-title" id="menu-title-display" title="Нажмите, чтобы изменить название">МЕНЮ</h1>
+        <input type="text" class="neu-inset menu-title-input" id="menu-title-inline" placeholder="МЕНЮ" style="display:none;" />
+        <button type="button" class="menu-title-edit-btn" id="btn-edit-menu-title" title="Изменить название меню" aria-label="Изменить название меню">✎</button>
+      </div>
       <div class="menu-actions">
         <button class="neu-btn icon-circle-btn" id="btn-password" title="Защита паролем" aria-label="Защита паролем">
           <svg viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -1687,7 +1730,9 @@
         root.style.setProperty('--icon-gap-y', (s.iconGapY ?? 14) + 'px');
         root.style.setProperty('--backdrop-blur', s.backdropBlur ? '8px' : '0px');
 
-        $('menu-title-display').textContent = s.menuTitle.trim() || 'МЕНЮ';
+        const titleText = s.menuTitle.trim() || 'МЕНЮ';
+        $('menu-title-display').textContent = titleText;
+        document.title = titleText;
         $('key-active-dot').style.display = state.passwordHash ? 'block' : 'none';
 
         const iconEl = $('theme-toggle-icon');
@@ -2460,6 +2505,43 @@ ${code}
           applySettings();
           saveState();
         });
+
+const startEditMenuTitle = () => {
+          const disp = $('menu-title-display');
+          const editBtn = $('btn-edit-menu-title');
+          const inp = $('menu-title-inline');
+          inp.value = state.settings.menuTitle || '';
+          disp.style.display = 'none';
+          editBtn.style.display = 'none';
+          inp.style.display = 'block';
+          inp.focus();
+          inp.select();
+        };
+
+        const finishEditMenuTitle = (save) => {
+          const disp = $('menu-title-display');
+          const editBtn = $('btn-edit-menu-title');
+          const inp = $('menu-title-inline');
+          if (inp.style.display === 'none') return;
+
+          if (save) {
+            state.settings.menuTitle = inp.value.trim() || 'МЕНЮ';
+            $('inp-menu-title').value = state.settings.menuTitle;
+            applySettings();
+            saveState();
+          }
+          inp.style.display = 'none';
+          disp.style.display = '';
+          editBtn.style.display = '';
+        };
+
+        $('menu-title-display').addEventListener('click', startEditMenuTitle);
+        $('btn-edit-menu-title').addEventListener('click', startEditMenuTitle);
+        $('menu-title-inline').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') finishEditMenuTitle(true);
+          if (e.key === 'Escape') finishEditMenuTitle(false);
+        });
+        $('menu-title-inline').addEventListener('blur', () => finishEditMenuTitle(true));
 
         $('inp-accent').addEventListener('input', (e) => {
           state.settings.accent = e.target.value;
